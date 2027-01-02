@@ -9,15 +9,32 @@ jobs:
   api:
     name: API checks
     runs-on: ubuntu-latest
-  
+
     defaults:
       run:
         working-directory: server
-  
-    steps:  
+
+    steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: npm ci
       - run: docker build -t av-service-tracker-api .
+
+  publish:
+    name: Publish image
+    needs: api
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+      - run: docker build -t nishantk72/av-service-tracker-api:${{ github.sha }} -t nishantk72/av-service-tracker-api:latest .
+      - run: docker push nishantk72/av-service-tracker-api:${{ github.sha }}
+      - run: docker push nishantk72/av-service-tracker-api:latest
